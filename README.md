@@ -2,50 +2,105 @@
 
 MeetingIQ is a robust Streamlit application designed to automatically transcribe, diarize, and extract actionable insights from meeting recordings. It uses OpenAI's Whisper for transcription, Pyannote for speaker diarization, and LLMs (GPT-4o/GPT-4o-mini) to summarize key takeaways, decisions, and action items.
 
-## Setup Instructions
+## 🚀 Key Features
 
-1. **Prerequisites**
-   - Python 3.9+
-   - FFmpeg installed and accessible in the system PATH.
-   - An OpenAI API key.
-   - A HuggingFace token (for Pyannote).
+- **High-Quality Transcription**: Leverages OpenAI's Whisper model (configurable sizes: tiny, base, small, medium) to convert meeting audio into accurate text.
+- **Speaker Diarization**: Integrates Pyannote.audio to identify and distinguish multiple speakers in the conversation automatically.
+- **AI-Powered Insights**: Uses LLMs to generate:
+  - **Key Notes**: Short, digestible takeaways.
+  - **Decisions**: Formal decisions agreed upon during the meeting.
+  - **Action Items**: Tasks with assigned owners and deadlines.
+  - **Open Questions**: Unresolved questions raised during the discussion.
+- **Performance Profiles**: Choose between "Ultra Fast (~10s)", "Balanced (~45s)", and "High Accuracy (2-5m)" depending on the requirement.
+- **Beautiful Dashboard**: A premium, dark-themed Streamlit UI for seamless review of meeting transcripts and AI analytics.
+- **Search Capabilities**: Ask questions across your entire knowledge base of past meetings.
 
-2. **Installation**
-   ```bash
-   # Clone the repository
-   git clone <repository_url>
-   cd MeetingIQ
-   
-   # Create a virtual environment
-   python -m venv venv
-   source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-   
-   # Install dependencies
-   pip install -r requirements.txt
-   ```
+## 🛠️ Technologies Used
 
-3. **Environment Variables**
-   Create a `.env` file in the root directory and add the following keys:
-   ```env
-   OPENAI_API_KEY=your_openai_api_key
-   HF_TOKEN=your_huggingface_token
-   ```
-   (You can use `.env.example` as a template).
+- **Frontend/UI**: Streamlit, Custom CSS, Plotly
+- **Transcription**: OpenAI Whisper
+- **Diarization**: Pyannote.audio
+- **LLM/AI Engine**: OpenAI GPT-4o / GPT-4o-mini
+- **Data Persistence**: SQLite (local database)
+- **Audio Processing**: FFmpeg
 
-4. **Running the Application**
-   ```bash
-   streamlit run app/main.py
-   ```
+## 📦 Directory Structure
 
-## Approach
+```text
+MeetingIQ/
+├── app/                  # Main Streamlit application (UI & Routing)
+├── config/               # Configuration files
+├── data/                 # Local data storage (uploads, sqlite db)
+├── models/               # Local ML models or model configs
+├── services/             # Core business logic (audio, LLM, transcription)
+├── tests/                # Unit and end-to-end test suite
+├── utils/                # Helper functions and utilities
+├── requirements.txt      # Python dependencies
+└── README.md             # Project documentation
+```
 
-- **Transcription**: The audio is processed with OpenAI's Whisper model (configurable sizes: tiny, base, small, medium). We employ specific speed profiles that dictate the model size and execution speed.
-- **Diarization**: To distinguish between speakers, the app uses `pyannote.audio`. It works in conjunction with Whisper to align transcript text with identified speakers.
-- **Insight Extraction**: The combined transcript is fed to an LLM (such as `gpt-4o-mini` or `gpt-4o`) with specific prompts to isolate decisions, action items, and open questions.
-- **Frontend**: The user interface is built with Streamlit, heavily customized with CSS to provide a clean, modern, and dark-themed dashboard. Local SQLite database is used for data persistence, keeping a history of all meetings and their analyses.
+## ⚙️ Setup Instructions
 
-## Assumptions
+### 1. Prerequisites
+- **Python 3.9+** installed on your machine.
+- **FFmpeg** installed and accessible in your system's PATH.
+- An **OpenAI API Key** (for transcript insights).
+- A **HuggingFace Access Token** (for Pyannote Diarization). 
 
-- **Audio format**: The input files are common audio/video formats (mp3, wav, m4a, mp4) which can be properly converted to `.wav` using FFmpeg.
-- **API Availability**: It's assumed that the user has valid API keys for OpenAI and Hugging Face, and that they have accepted Pyannote's terms of service on Hugging Face.
-- **Local compute capability**: Some CPU resources are assumed to be available for running local models like Whisper and Pyannote.
+### 2. Installation
+
+Clone the repository and navigate into the directory:
+```bash
+git clone <repository_url>
+cd MeetingIQ
+```
+
+Create and activate a virtual environment:
+```bash
+# On Windows
+python -m venv venv
+venv\Scripts\activate
+
+# On macOS/Linux
+python3 -m venv venv
+source venv/bin/activate
+```
+
+Install the required dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Environment Variables
+
+Create a `.env` file in the root directory (you can use `.env.example` as a template) and configure your API keys:
+```env
+OPENAI_API_KEY=your_openai_api_key_here
+HF_TOKEN=your_huggingface_token_here
+```
+
+### 4. Running the Application
+
+Launch the Streamlit app:
+```bash
+streamlit run app/main.py
+```
+The application will open in your default web browser at `http://localhost:8501`.
+
+## 🧠 Approach & Architecture
+
+1. **Audio Ingestion**: Audio files (mp3, wav, mp4, etc.) uploaded via the Streamlit interface are saved to a local `data/uploads` directory.
+2. **Preprocessing**: The `AudioProcessor` service converts the audio to a standardized `.wav` format using FFmpeg.
+3. **Parallel Processing**: 
+   - **Transcription**: `TranscriptionService` runs the audio through Whisper to extract textual segments with timestamps.
+   - **Diarization**: `DiarizationService` runs Pyannote to extract speaker segments and map voices over the same timeline.
+4. **Merging**: The `TranscriptMerger` dynamically maps the Whisper word timestamps with the Pyannote speaker timestamps to create a unified, speaker-aware transcript.
+5. **LLM Extraction**: `LLMService` feeds the merged transcript into an LLM using targeted prompts to synthesize unstructured conversation text into Action Items, Decisions, Notes, and Analytics.
+6. **Persistence**: `DatabaseService` stores the structured output in a local SQLite database, allowing the user to view historical meetings and search across them via `SearchService`.
+
+## ⚠️ Assumptions & Constraints
+
+- **Audio Format**: It's assumed the provided files are standard audio/video formats that can be properly decoded by FFmpeg.
+- **Language**: While Whisper supports multiple languages, the prompt extraction is primarily optimized for English meetings unless configured otherwise in the advanced settings.
+- **Compute Resources**: Running Pyannote Diarization and Whisper locally can be CPU/memory intensive. The "Ultra Fast" mode disables Pyannote to prioritize speed over accurate speaker labeling.
+- **API Availability**: Requires an active internet connection to communicate with OpenAI APIs. The HuggingFace token requires the user to have accepted Pyannote's terms of service on the HuggingFace model hub.
