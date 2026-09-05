@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+data/uploads/
+data/processed/
+data/database/
+.venv/
+venv/
+mock_meeting.mp3
