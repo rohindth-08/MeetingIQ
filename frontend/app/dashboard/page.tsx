@@ -9,6 +9,7 @@ type Meeting = {
   file_size: number;
   status: string;
   error_message: string | null;
+  diarization_status: string;
   created_at: string;
 };
 
@@ -115,8 +116,8 @@ export default function DashboardPage() {
             {meetings.map((meeting) => (
               <article key={meeting.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, padding: "16px 0", borderTop: "1px solid #253149" }}>
                 <div style={{ minWidth: 0 }}>
-                  <strong style={{ display: "block", overflowWrap: "anywhere" }}>{meeting.filename}</strong>
-                  <span className="muted" style={{ fontSize: 12 }}>{readableSize(meeting.file_size)} · {new Date(meeting.created_at).toLocaleString()}</span>
+                  <Link href={`/dashboard/${meeting.id}`} style={{ display: "block", overflowWrap: "anywhere", color: "var(--accent)", fontWeight: 700 }}>{meeting.filename}</Link>
+                  <span className="muted" style={{ fontSize: 12 }}>{readableSize(meeting.file_size)} · {new Date(meeting.created_at).toLocaleString()} · diarization: {meeting.diarization_status}</span>
                   {meeting.error_message && <p style={{ color: "#f4bd78", fontSize: 12, margin: "6px 0 0" }}>{meeting.error_message}</p>}
                 </div>
                 <span style={{ color: meeting.status === "failed" ? "#ff9b9b" : "var(--accent)", fontSize: 12, textTransform: "uppercase", whiteSpace: "nowrap" }}>
