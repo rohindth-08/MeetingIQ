@@ -12,8 +12,11 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./meetingiq.db"
     redis_url: str = "redis://localhost:6379/0"
     upload_dir: Path = Path("data/uploads")
-    max_upload_bytes: int = 250 * 1024 * 1024
+    max_upload_bytes: int = 25 * 1024 * 1024
     job_timeout_seconds: int = 1800
+    openai_api_key: str | None = None
+    transcription_model: str = "whisper-1"
+    analysis_model: str = "gpt-4o-mini"
 
     model_config = SettingsConfigDict(
         env_file=".env",
