@@ -175,6 +175,7 @@ Open http://localhost:3000. The API base URL defaults to `http://localhost:8000/
 | POST | `/api/v1/meetings/upload` | Upload a recording and enqueue processing |
 | GET | `/api/v1/meetings` | List meetings |
 | GET | `/api/v1/meetings/{meeting_id}` | Read meeting status and metadata |
+| POST | `/api/v1/meetings/{meeting_id}/retry` | Retry processing for a failed or unscheduled meeting |
 | GET | `/api/v1/meetings/{meeting_id}/transcript` | Read transcript segments |
 | GET | `/api/v1/meetings/{meeting_id}/analysis` | Read structured meeting insights |
 | POST | `/api/v1/search/ask` | Ask a question across indexed meetings |
@@ -188,7 +189,7 @@ Open http://localhost:3000. The API base URL defaults to `http://localhost:8000/
 | `TRANSCRIPTION_MODEL` | `whisper-1` | OpenAI audio transcription model |
 | `ANALYSIS_MODEL` | `gpt-4o-mini` | Model used for structured meeting analysis and answers |
 | `EMBEDDING_MODEL` | `text-embedding-3-small` | Embedding model for transcript chunks and search questions |
-| `MAX_UPLOAD_BYTES` | `26214400` | Maximum upload size (25 MiB) |
+| `MAX_UPLOAD_BYTES` | `5368709120` | Maximum upload size (5 GiB / 5,368,709,120 bytes) |
 | `DATABASE_URL` | SQLite locally | SQLAlchemy database connection |
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis connection for RQ |
 
