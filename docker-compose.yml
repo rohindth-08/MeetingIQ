@@ -8,12 +8,29 @@ services:
       ENVIRONMENT: development
       CORS_ORIGINS: '["http://localhost:3000"]'
       DATABASE_URL: postgresql+psycopg://meetingiq:meetingiq_dev_only@postgres:5432/meetingiq
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       UPLOAD_DIR: /app/data/uploads
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-5368709120}
+      DIRECT_PROCESSING_FALLBACK: "true"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      TRANSCRIPTION_MODEL: whisper-1
-      ANALYSIS_MODEL: gpt-4o-mini
-      EMBEDDING_MODEL: text-embedding-3-small
+      HUGGINGFACE_TOKEN: ${HUGGINGFACE_TOKEN:-}
+      TRANSCRIPTION_PROVIDER: ${TRANSCRIPTION_PROVIDER:-faster-whisper}
+      ANALYSIS_PROVIDER: ${ANALYSIS_PROVIDER:-gemini}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      WHISPER_CPU_THREADS: ${WHISPER_CPU_THREADS:-1}
+      WHISPER_BEAM_SIZE: ${WHISPER_BEAM_SIZE:-1}
+      WHISPER_CHUNK_SECONDS: ${WHISPER_CHUNK_SECONDS:-30}
+      WHISPER_VAD_FILTER: ${WHISPER_VAD_FILTER:-false}
+      GEMINI_ANALYSIS_MODEL: ${GEMINI_ANALYSIS_MODEL:-gemini-helium}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_DIMENSIONS: ${GEMINI_EMBEDDING_DIMENSIONS:-768}
+      TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-whisper-1}
+      ANALYSIS_MODEL: ${ANALYSIS_MODEL:-gpt-4o-mini}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
     volumes:
       - meetingiq_uploads:/app/data/uploads
     depends_on:
@@ -37,15 +54,32 @@ services:
       DATABASE_URL: postgresql+psycopg://meetingiq:meetingiq_dev_only@postgres:5432/meetingiq
       REDIS_URL: redis://redis:6379/0
       UPLOAD_DIR: /app/data/uploads
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-5368709120}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       HUGGINGFACE_TOKEN: ${HUGGINGFACE_TOKEN:-}
-      TRANSCRIPTION_MODEL: whisper-1
-      ANALYSIS_MODEL: gpt-4o-mini
-      EMBEDDING_MODEL: text-embedding-3-small
+      TRANSCRIPTION_PROVIDER: ${TRANSCRIPTION_PROVIDER:-faster-whisper}
+      ANALYSIS_PROVIDER: ${ANALYSIS_PROVIDER:-gemini}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      WHISPER_CPU_THREADS: ${WHISPER_CPU_THREADS:-1}
+      WHISPER_BEAM_SIZE: ${WHISPER_BEAM_SIZE:-1}
+      WHISPER_CHUNK_SECONDS: ${WHISPER_CHUNK_SECONDS:-30}
+      WHISPER_VAD_FILTER: ${WHISPER_VAD_FILTER:-false}
+      GEMINI_ANALYSIS_MODEL: ${GEMINI_ANALYSIS_MODEL:-gemini-helium}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_DIMENSIONS: ${GEMINI_EMBEDDING_DIMENSIONS:-768}
+      TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-whisper-1}
+      ANALYSIS_MODEL: ${ANALYSIS_MODEL:-gpt-4o-mini}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
     volumes:
       - meetingiq_uploads:/app/data/uploads
     depends_on:
-      api:
+      postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   web:
