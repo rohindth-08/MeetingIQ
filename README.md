@@ -2,7 +2,7 @@
 
 MeetingIQ turns meeting recordings into searchable, speaker-aware meeting knowledge. The 2.0 application uses a Next.js web interface, a FastAPI backend, and a Redis-backed worker for audio processing.
 
-The original Streamlit implementation and its supporting services remain in the repository as the legacy application. The active 2.0 development work is in `frontend/` and `backend/`.
+The repository contains the MeetingIQ 2.0 application. The active code is organized into `frontend/` and `backend/`; the retired Streamlit application has been removed.
 
 ## Features
 
@@ -227,9 +227,9 @@ GitHub Actions runs backend tests, Alembic migration checks, frontend lint, Type
 
 ## Project status
 
-The 2.0 implementation is being developed on `feature/meetingiq-2.0-upgrade`. The pull request targets `main` and remains separate from the default branch until reviewed and merged.
+The MeetingIQ 2.0 implementation is merged into the default `main` branch. The repository now uses the Next.js frontend and FastAPI backend as its active application.
 
-Implemented in the current branch:
+Implemented in the current `main` branch:
 - FastAPI meeting upload, list, detail, transcript, analysis, and search APIs.
 - SQLAlchemy persistence and Alembic migrations.
 - Redis/RQ background processing with OpenAI transcription and structured analysis.
