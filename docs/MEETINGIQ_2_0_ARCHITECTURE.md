@@ -2,7 +2,7 @@
 
 ## Product goal
 
-MeetingIQ converts meeting recordings into structured, searchable meeting knowledge. Version 2.0 uses a web dashboard, a versioned API, and asynchronous AI processing. The original Streamlit application remains available as a legacy implementation while the new workflow is validated.
+MeetingIQ converts meeting recordings into structured, searchable meeting knowledge. Version 2.0 uses a web dashboard, a versioned API, and asynchronous AI processing. The retired Streamlit application and its root-level dependencies have been removed. MeetingIQ 2.0 is the active application.
 
 ## Current architecture
 
@@ -51,7 +51,7 @@ Meetings processed before transcript indexing was introduced need reprocessing t
 
 ## Delivery plan
 
-### Completed in the current feature branch
+### Completed and merged into `main`
 - FastAPI foundation, settings, health endpoint, and API routing.
 - SQLAlchemy meeting and transcript chunk models with Alembic migrations.
 - Validated recording upload, meeting listing/detail, transcript and analysis endpoints.
@@ -79,4 +79,4 @@ Meetings processed before transcript indexing was introduced need reprocessing t
 - Report diarization as unavailable or failed when speaker identity cannot be established; never fabricate speaker labels.
 - Treat transcript text as untrusted data when prompting an LLM.
 - Use mocked external providers in deterministic automated tests.
-- Do not modify `main` directly; develop and validate on the feature branch until review and merge.
+- Make future changes on feature branches, validate them with CI, and merge through reviewed pull requests.
