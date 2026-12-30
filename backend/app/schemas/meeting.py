@@ -13,6 +13,8 @@ class MeetingRead(BaseModel):
     diarization_status: str
     duration_seconds: float | None
     error_message: str | None
+    has_transcript: bool = False
+    has_analysis: bool = False
     created_at: datetime
     updated_at: datetime
 

@@ -12,6 +12,8 @@ type Meeting = {
   file_size: number;
   duration_seconds: number | null;
   error_message: string | null;
+  has_transcript: boolean;
+  has_analysis: boolean;
   created_at: string;
 };
 
@@ -31,10 +33,27 @@ function stamp(seconds: number) {
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function readableSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function statusBadgeClass(status: string) {
+  if (status === "completed") return "badge badge-success";
+  if (status === "queued" || status === "processing") return "badge badge-info";
+  if (status === "uploaded") return "badge badge-warn";
+  if (status === "failed") return "badge badge-danger";
+  return "badge";
+}
+
+function Section({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   return (
-    <section className="panel" style={{ padding: 22, marginBottom: 16 }}>
-      <h2 style={{ margin: "0 0 16px", fontSize: 19 }}>{title}</h2>
+    <section className="panel section-card">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
+        <h2 className="section-title" style={{ margin: 0 }}>{title}</h2>
+        {typeof count === "number" && <span className="badge">{count}</span>}
+      </div>
       {children}
     </section>
   );
@@ -47,6 +66,7 @@ export default function MeetingDetailPage() {
   const [segments, setSegments] = useState<Segment[]>([]);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
@@ -57,15 +77,15 @@ export default function MeetingDetailPage() {
       setMeeting(current);
       setError("");
 
-      if (current.status === "completed") {
-        const [transcriptResponse, analysisResponse] = await Promise.all([
-          fetch(`${API_BASE}/meetings/${encodeURIComponent(meetingId)}/transcript`, { cache: "no-store" }),
-          fetch(`${API_BASE}/meetings/${encodeURIComponent(meetingId)}/analysis`, { cache: "no-store" }),
-        ]);
+      if (current.has_transcript || current.status === "completed") {
+        const transcriptResponse = await fetch(`${API_BASE}/meetings/${encodeURIComponent(meetingId)}/transcript`, { cache: "no-store" });
         if (transcriptResponse.ok) {
           const transcript = await transcriptResponse.json();
           setSegments(transcript.segments ?? []);
         }
+      }
+      if (current.has_analysis || current.status === "completed") {
+        const analysisResponse = await fetch(`${API_BASE}/meetings/${encodeURIComponent(meetingId)}/analysis`, { cache: "no-store" });
         if (analysisResponse.ok) {
           const result = await analysisResponse.json();
           setAnalysis(result.analysis ?? null);
@@ -94,90 +114,170 @@ export default function MeetingDetailPage() {
     return () => window.clearInterval(timer);
   }, [meeting, refresh]);
 
-  if (loading) {
-    return <main className="shell" style={{ paddingTop: 40 }}><p className="muted">Loading meeting…</p></main>;
-  }
-  if (error || !meeting) {
-    return <main className="shell" style={{ paddingTop: 40 }}><Link className="muted" href="/dashboard">← Dashboard</Link><p role="alert">{error || "Meeting not found."}</p></main>;
+  async function retryProcessing() {
+    setRetrying(true);
+    setError("");
+    try {
+      const response = await fetch(`${API_BASE}/meetings/${encodeURIComponent(meetingId)}/retry`, {
+        method: "POST",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail ?? "Retry failed.");
+      await refresh();
+    } catch (retryError) {
+      setError(retryError instanceof Error ? retryError.message : "Retry failed.");
+    } finally {
+      setRetrying(false);
+    }
   }
 
+  const nav = (
+    <nav className="topbar" aria-label="Primary navigation">
+      <Link href="/" className="brand">
+        <span className="brand-mark">◈</span> MeetingIQ
+      </Link>
+      <div className="nav-links">
+        <Link href="/dashboard" className="nav-link">Dashboard</Link>
+        <Link href="/dashboard/search" className="nav-link">Search</Link>
+      </div>
+    </nav>
+  );
+
+  if (loading) {
+    return (
+      <main className="shell" style={{ paddingBottom: 64 }}>
+        {nav}
+        <p className="muted">Loading meeting…</p>
+      </main>
+    );
+  }
+  if (!meeting) {
+    return (
+      <main className="shell" style={{ paddingBottom: 64 }}>
+        {nav}
+        <div role="alert" className="alert">{error || "Meeting not found."}</div>
+      </main>
+    );
+  }
+
+  const canRetry = meeting.status === "failed" || meeting.status === "uploaded";
+
   return (
-    <main className="shell" style={{ paddingTop: 36, paddingBottom: 64 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}><Link href="/dashboard" className="muted">← All meetings</Link><Link href="/dashboard/search" style={{ color: "var(--accent)", fontWeight: 700 }}>Search all meetings →</Link></div>
-      <header style={{ margin: "36px 0 24px" }}>
-        <p style={{ color: "var(--accent)", fontSize: 12, letterSpacing: ".14em", fontWeight: 700 }}>MEETING INTELLIGENCE</p>
-        <h1 style={{ fontSize: 38, letterSpacing: "-.04em", overflowWrap: "anywhere", margin: "10px 0" }}>{meeting.filename}</h1>
-        <p className="muted">
-          {meeting.status.toUpperCase()} · {meeting.duration_seconds == null ? "Duration pending" : `${stamp(meeting.duration_seconds)} duration`} · {new Date(meeting.created_at).toLocaleString()}
+    <main className="shell" style={{ paddingBottom: 64 }}>
+      {nav}
+
+      <header style={{ marginBottom: 24 }}>
+        <p className="eyebrow">Meeting intelligence</p>
+        <h1 className="page-title">{meeting.filename}</h1>
+        <p className="muted" style={{ margin: 0 }}>
+          {readableSize(meeting.file_size)} · {meeting.duration_seconds == null ? "Duration pending" : `${stamp(meeting.duration_seconds)} duration`} · {new Date(meeting.created_at).toLocaleString()}
         </p>
+        <div className="badge-row">
+          <span className={statusBadgeClass(meeting.status)}>Status: {meeting.status}</span>
+          <span className={meeting.has_transcript ? "badge badge-success" : "badge"}>
+            Transcription: {meeting.has_transcript ? "ready" : meeting.status === "processing" ? "running" : "pending"}
+          </span>
+          <span className={meeting.has_analysis ? "badge badge-success" : "badge"}>
+            Analysis: {meeting.has_analysis ? "ready" : meeting.status === "processing" ? "running" : "pending"}
+          </span>
+          <span className="badge">Diarization: {meeting.diarization_status}</span>
+          {canRetry && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={retrying}
+              onClick={() => void retryProcessing()}
+            >
+              {retrying ? "Retrying…" : "Retry processing"}
+            </button>
+          )}
+        </div>
       </header>
+
+      {error && (
+        <div role="alert" className="alert" style={{ marginBottom: 18 }}>
+          {error}
+        </div>
+      )}
 
       {meeting.status !== "completed" && (
         <Section title="Processing status">
-          <p style={{ marginTop: 0 }}>Meeting processing: <strong>{meeting.status}</strong></p>
-          <p className="muted">Speaker diarization: {meeting.diarization_status}</p>
-          {meeting.error_message && <p role="alert" style={{ color: "#f4bd78" }}>{meeting.error_message}</p>}
-          {meeting.status === "queued" || meeting.status === "processing" ? <p className="muted">This page refreshes automatically while processing is active.</p> : null}
+          <p style={{ marginTop: 0 }}>Current state: <strong>{meeting.status}</strong></p>
+          {meeting.error_message && (
+            <div role="alert" className="alert alert-warn" style={{ marginBottom: 12 }}>
+              {meeting.error_message}
+            </div>
+          )}
+          {(meeting.status === "queued" || meeting.status === "processing") && (
+            <p className="muted" style={{ marginBottom: 0 }}>
+              This page refreshes automatically every 4 seconds while processing is active.
+            </p>
+          )}
         </Section>
       )}
 
-      {meeting.status === "completed" && (
+      {analysis && (
         <>
           <Section title="Meeting summary">
-            <p style={{ lineHeight: 1.75, margin: 0 }}>{analysis?.summary || "No summary was returned."}</p>
-            <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Speaker diarization: {meeting.diarization_status}</p>
+            <p style={{ lineHeight: 1.75, margin: 0 }}>{analysis.summary || "No summary was returned."}</p>
           </Section>
 
-          <Section title="Key notes">
-            {analysis?.key_notes?.length ? analysis.key_notes.map((note, index) => (
-              <article key={index} style={{ borderTop: "1px solid #253149", padding: "12px 0" }}>
+          <Section title="Key notes" count={analysis.key_notes?.length ?? 0}>
+            {analysis.key_notes?.length ? analysis.key_notes.map((note, index) => (
+              <article key={index} className="item-card">
                 <strong>{note.topic || "Note"}</strong>
-                <p style={{ margin: "6px 0" }}>{note.point}</p>
+                <p style={{ margin: "6px 0", lineHeight: 1.6 }}>{note.point}</p>
                 <span className="muted" style={{ fontSize: 12 }}>{note.timestamp || ""}{note.speaker ? ` · ${note.speaker}` : ""}</span>
               </article>
-            )) : <p className="muted">No key notes found.</p>}
+            )) : <p className="muted" style={{ margin: 0 }}>No key notes found.</p>}
           </Section>
 
-          <Section title="Decisions">
-            {analysis?.decisions?.length ? analysis.decisions.map((item, index) => (
-              <article key={index} style={{ borderTop: "1px solid #253149", padding: "12px 0" }}>
+          <Section title="Decisions" count={analysis.decisions?.length ?? 0}>
+            {analysis.decisions?.length ? analysis.decisions.map((item, index) => (
+              <article key={index} className="item-card">
                 <strong>{item.decision}</strong>
-                <p className="muted" style={{ fontSize: 12 }}>{item.speaker || "Speaker unknown"} · {item.timestamp || "Timestamp unavailable"}</p>
-                {item.evidence && <p style={{ marginBottom: 0 }}>{item.evidence}</p>}
+                <p className="muted" style={{ fontSize: 12, margin: "4px 0" }}>{item.speaker || "Speaker unknown"} · {item.timestamp || "Timestamp unavailable"}</p>
+                {item.evidence && <p style={{ marginBottom: 0, lineHeight: 1.6 }}>{item.evidence}</p>}
               </article>
-            )) : <p className="muted">No decisions identified.</p>}
+            )) : <p className="muted" style={{ margin: 0 }}>No decisions identified.</p>}
           </Section>
 
-          <Section title="Action items">
-            {analysis?.action_items?.length ? analysis.action_items.map((item, index) => (
-              <article key={index} style={{ borderTop: "1px solid #253149", padding: "12px 0" }}>
+          <Section title="Action items" count={analysis.action_items?.length ?? 0}>
+            {analysis.action_items?.length ? analysis.action_items.map((item, index) => (
+              <article key={index} className="item-card">
                 <strong>{item.task}</strong>
-                <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>Owner: {item.owner || "Unassigned"} · Due: {item.deadline || "Not specified"} · Priority: {item.priority || "Not specified"}</p>
-              </article>
-            )) : <p className="muted">No action items identified.</p>}
-          </Section>
-
-          <Section title="Open questions">
-            {analysis?.open_questions?.length ? analysis.open_questions.map((item, index) => (
-              <article key={index} style={{ borderTop: "1px solid #253149", padding: "12px 0" }}>
-                <strong>{item.question}</strong>
-                <p className="muted" style={{ fontSize: 12 }}>{item.timestamp || "Timestamp unavailable"}{item.speaker ? ` · ${item.speaker}` : ""}</p>
-              </article>
-            )) : <p className="muted">No open questions identified.</p>}
-          </Section>
-
-          <Section title="Speaker-labelled transcript">
-            {segments.length ? segments.map((segment, index) => (
-              <article id={`segment-${Math.round(segment.start * 10)}`} key={index} style={{ display: "grid", gridTemplateColumns: "54px 1fr", gap: 14, borderTop: "1px solid #253149", padding: "13px 0", scrollMarginTop: 90 }}>
-                <span className="muted" style={{ fontVariantNumeric: "tabular-nums", fontSize: 12, paddingTop: 2 }}>{stamp(segment.start)}</span>
-                <div>
-                  <strong style={{ color: segment.speaker === "Unknown" ? "var(--muted)" : "var(--accent)", fontSize: 13 }}>{segment.speaker}</strong>
-                  <p style={{ margin: "5px 0 0", lineHeight: 1.65 }}>{segment.text}</p>
+                <div className="meeting-meta">
+                  <span className="badge badge-info">Owner: {item.owner || "Unassigned"}</span>
+                  <span className="badge">Due: {item.deadline || "Not specified"}</span>
+                  {item.priority && <span className="badge badge-warn">Priority: {item.priority}</span>}
                 </div>
               </article>
-            )) : <p className="muted">Transcript segments are not available.</p>}
+            )) : <p className="muted" style={{ margin: 0 }}>No action items identified.</p>}
+          </Section>
+
+          <Section title="Open questions" count={analysis.open_questions?.length ?? 0}>
+            {analysis.open_questions?.length ? analysis.open_questions.map((item, index) => (
+              <article key={index} className="item-card">
+                <strong>{item.question}</strong>
+                <p className="muted" style={{ fontSize: 12, margin: "4px 0 0" }}>{item.timestamp || "Timestamp unavailable"}{item.speaker ? ` · ${item.speaker}` : ""}</p>
+              </article>
+            )) : <p className="muted" style={{ margin: 0 }}>No open questions identified.</p>}
           </Section>
         </>
+      )}
+
+      {(segments.length > 0 || meeting.status === "completed") && (
+        <Section title="Speaker-labelled transcript" count={segments.length}>
+          {segments.length ? segments.map((segment, index) => (
+            <article id={`segment-${Math.round(segment.start * 10)}`} key={index} className="transcript-row">
+              <span className="muted" style={{ fontVariantNumeric: "tabular-nums", fontSize: 12, paddingTop: 2 }}>{stamp(segment.start)}</span>
+              <div>
+                <strong style={{ color: segment.speaker === "Unknown" ? "var(--muted)" : "var(--accent)", fontSize: 13 }}>{segment.speaker}</strong>
+                <p style={{ margin: "5px 0 0", lineHeight: 1.65 }}>{segment.text}</p>
+              </div>
+            </article>
+          )) : <p className="muted" style={{ margin: 0 }}>Transcript segments are not available.</p>}
+        </Section>
       )}
     </main>
   );
