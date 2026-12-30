@@ -49,6 +49,7 @@ def upload_meeting(
             db,
             filename=original_name[:255],
             stored_path=str(destination),
+            meeting_id=meeting_id,
             content_type=file.content_type,
             file_size=total_size,
         )
