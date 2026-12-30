@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const capabilities = [
   { title: "Speaker-aware transcripts", detail: "Review conversations with speaker labels and precise timestamps." },
   { title: "Decisions and action items", detail: "Turn discussions into accountable next steps." },
@@ -8,7 +10,7 @@ export default function HomePage() {
   return (
     <main className="shell" style={{ paddingTop: 32, paddingBottom: 72 }}>
       <nav style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 76 }}>
-        <a href="/" style={{ fontWeight: 800, letterSpacing: "-.04em", fontSize: 22 }}>◈ MeetingIQ</a>
+        <Link href="/" style={{ fontWeight: 800, letterSpacing: "-.04em", fontSize: 22 }}>◈ MeetingIQ</Link>
         <span className="muted" style={{ fontSize: 13 }}>AI MEETING INTELLIGENCE · 2.0</span>
       </nav>
 
@@ -22,9 +24,9 @@ export default function HomePage() {
           assigned actions and intelligence that carries across meetings.
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 28 }}>
-          <a className="panel" href="/dashboard" style={{ padding: "13px 18px", background: "var(--accent)", color: "#07131a", fontWeight: 700 }}>
+          <Link className="panel" href="/dashboard" style={{ padding: "13px 18px", background: "var(--accent)", color: "#07131a", fontWeight: 700 }}>
             Open dashboard
-          </a>
+          </Link>
           <a className="panel" href="http://localhost:8000/docs" style={{ padding: "13px 18px" }}>
             API documentation ↗
           </a>
