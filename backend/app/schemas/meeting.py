@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -15,3 +16,13 @@ class MeetingRead(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class TranscriptRead(BaseModel):
+    meeting_id: str
+    segments: list[dict[str, Any]]
+
+
+class AnalysisRead(BaseModel):
+    meeting_id: str
+    analysis: dict[str, Any]
