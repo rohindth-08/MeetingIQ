@@ -58,7 +58,7 @@ export default function CrossMeetingSearchPage() {
             <strong>[{index + 1}] {citation.filename}</strong>
             <p className="muted" style={{ fontSize: 12 }}>{stamp(citation.start_seconds)}–{stamp(citation.end_seconds)} · {citation.speaker}</p>
             <p style={{ lineHeight: 1.6 }}>{citation.snippet}</p>
-            <Link href={`/dashboard/${citation.meeting_id}#segment-${citation.id}`} style={{ color: "var(--accent)", fontWeight: 700 }}>Open transcript passage →</Link>
+            <Link href={`/dashboard/${citation.meeting_id}#segment-${Math.round(citation.start_seconds * 10)}`} style={{ color: "var(--accent)", fontWeight: 700 }}>Open transcript passage →</Link>
           </article>
         )) : <p className="muted">No transcript passage met the evidence threshold.</p>}
       </section>}
