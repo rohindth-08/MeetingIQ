@@ -13,6 +13,7 @@ from app.services.diarization import (
     merge_segments_with_speakers,
     merge_words_with_speakers,
 )
+from app.services.rag import index_meeting
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ def _timestamped_transcript(segments: list[dict[str, Any]]) -> str:
 
 
 def process_meeting(meeting_id: str) -> None:
-    """Transcribe, diarize and analyze a recording in an RQ worker."""
+    """Transcribe, diarize, analyze and index a recording in an RQ worker."""
     settings = get_settings()
     with SessionLocal() as db:
         meeting = db.get(Meeting, meeting_id)
@@ -122,10 +123,7 @@ def process_meeting(meeting_id: str) -> None:
                 aligned_segments = merge_segments_with_speakers(segments, turns)
             else:
                 aligned_segments = [{
-                    "start": 0.0,
-                    "end": 0.0,
-                    "speaker": "Unknown",
-                    "text": transcript_text,
+                    "start": 0.0, "end": 0.0, "speaker": "Unknown", "text": transcript_text,
                 }]
 
             meeting.transcript_json = aligned_segments
@@ -143,8 +141,7 @@ def process_meeting(meeting_id: str) -> None:
                 response_format={"type": "json_object"},
                 temperature=0.1,
             )
-            content = response.choices[0].message.content
-            analysis = json.loads(content or "{}")
+            analysis = json.loads(response.choices[0].message.content or "{}")
             if not isinstance(analysis, dict):
                 raise ValueError("The analysis provider returned an invalid JSON object.")
 
@@ -152,6 +149,12 @@ def process_meeting(meeting_id: str) -> None:
             meeting.status = "completed"
             meeting.error_message = None
             db.commit()
+
+            try:
+                count = index_meeting(db, meeting_id, aligned_segments)
+                logger.info("Indexed %s transcript chunks for meeting %s", count, meeting_id)
+            except Exception:
+                logger.exception("Transcript indexing failed for meeting %s", meeting_id)
         except Exception:
             logger.exception("Meeting processing failed for %s", meeting_id)
             meeting.status = "failed"
