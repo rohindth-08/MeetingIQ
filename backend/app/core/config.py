@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     huggingface_token: str | None = None
     transcription_model: str = "whisper-1"
     analysis_model: str = "gpt-4o-mini"
+    embedding_model: str = "text-embedding-3-small"
 
     model_config = SettingsConfigDict(
         env_file=".env",
