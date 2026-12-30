@@ -7,11 +7,36 @@ services:
     environment:
       ENVIRONMENT: development
       CORS_ORIGINS: '["http://localhost:3000"]'
+      DATABASE_URL: postgresql+psycopg://meetingiq:meetingiq_dev_only@postgres:5432/meetingiq
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - meetingiq_uploads:/app/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 15s
       timeout: 5s
       retries: 3
+
+  worker:
+    build:
+      context: ./backend
+    command: ["rq", "worker", "meetingiq", "--url", "redis://redis:6379/0"]
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+psycopg://meetingiq:meetingiq_dev_only@postgres:5432/meetingiq
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      - meetingiq_uploads:/app/data/uploads
+    depends_on:
+      api:
+        condition: service_healthy
 
   web:
     build:
@@ -52,3 +77,4 @@ services:
 
 volumes:
   meetingiq_postgres:
+  meetingiq_uploads:
