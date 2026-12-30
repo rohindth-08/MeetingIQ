@@ -102,8 +102,8 @@ export default function DashboardPage() {
 
       <section className="panel" style={{ padding: 24 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <h2 style={{ margin: 0 }}>Recent meetings</h2>
-          <button onClick={() => { setLoading(true); void refresh(); }} style={{ border: "1px solid #34415a", background: "transparent", color: "var(--foreground)", borderRadius: 8, padding: "8px 12px", cursor: "pointer" }}>
+          <div><h2 style={{ margin: 0 }}>Recent meetings</h2><p className="muted" style={{ fontSize: 13, margin: "5px 0 0" }}>Your processed meeting library</p></div>
+          <Link href="/dashboard/search" style={{ color: "var(--accent)", fontWeight: 700, marginLeft: "auto" }}>Ask across meetings →</Link>\n          <button onClick={() => { setLoading(true); void refresh(); }} style={{ border: "1px solid #34415a", background: "transparent", color: "var(--foreground)", borderRadius: 8, padding: "8px 12px", cursor: "pointer" }}>
             Refresh
           </button>
         </div>
