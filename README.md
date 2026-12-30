@@ -1,18 +1,37 @@
 # MeetingIQ 2.0 — AI Meeting Intelligence
 
-MeetingIQ turns meeting recordings into searchable, speaker-aware meeting knowledge. The 2.0 application uses a Next.js web interface, a FastAPI backend, and a Redis-backed worker for audio processing.
+MeetingIQ turns meeting recordings into searchable, speaker-aware meeting knowledge. The 2.0 application uses a Next.js web interface, a FastAPI backend, and Redis/RQ background processing, with a direct-processing fallback for local development. Its AI pipeline supports local Faster-Whisper transcription and Gemini-powered analysis and retrieval.
 
 The repository contains the MeetingIQ 2.0 application. The active code is organized into `frontend/` and `backend/`; the retired Streamlit application has been removed.
 
+## What's new in MeetingIQ 2.0?
+
+The table below summarizes the transition from the original MeetingIQ 1.0 prototype to the current 2.0 architecture.
+
+| Feature | Before (1.0) | After (2.0) |
+| --- | --- | --- |
+| Interface | Streamlit | Next.js 15 |
+| Backend | Legacy Python services | FastAPI |
+| Database | Legacy setup | PostgreSQL / SQLite |
+| Background processing | Legacy pipeline | Redis + RQ, with a development fallback |
+| Transcription | Whisper pipeline | Local Faster-Whisper by default; provider options are configurable |
+| Speaker identification | Basic diarization pipeline | Optional Pyannote integration |
+| Meeting insights | Basic extraction | Structured summaries, decisions, and action items |
+| Search | Limited | Cross-meeting RAG with evidence and timestamp citations |
+| Frontend | Python-based UI | React + TypeScript |
+| Deployment | Local application | Docker Compose stack |
+
+Additional 2.0 improvements include **5 GiB streaming uploads**, upload progress and cancellation, failed-processing retry, chunk-based audio processing, Gemini-powered analysis and embeddings, and a refreshed responsive dashboard.
+
 ## Features
 
-- Upload meeting audio and track background processing status.
-- Transcribe recordings with OpenAI Whisper.
+- Upload meeting audio up to 5 GiB using streamed-to-disk multipart handling, with progress tracking and cancellation.\n- Retry failed meeting processing.
+- Transcribe recordings locally with Faster-Whisper by default, with an optional OpenAI provider.
 - Optionally identify speakers with Pyannote Audio and align speaker turns to transcript timestamps.
 - Generate structured meeting summaries, notes, decisions, action items, and open questions.
 - Browse meeting details and speaker-labelled transcript segments.
 - Ask natural-language questions across indexed meetings with evidence snippets and timestamp links.
-- Persist meeting records in PostgreSQL (Docker) or SQLite (local backend development).
+- Generate embeddings and RAG answers with the configured Gemini provider, with an optional OpenAI fallback.\n- Persist meeting records in PostgreSQL (Docker) or SQLite (local backend development).
 
 ## Architecture
 
@@ -20,11 +39,11 @@ The repository contains the MeetingIQ 2.0 application. The active code is organi
 | --- | --- | --- |
 | Web application | Next.js 15, React 19, TypeScript | Dashboard, uploads, meeting details, cross-meeting search |
 | API | FastAPI, Pydantic | Upload, meeting, transcript, analysis, and search endpoints |
-| Background jobs | Redis, RQ | Transcription, diarization, analysis, and transcript indexing |
+| Background jobs | Redis, RQ (with local development fallback) | Transcription, diarization, analysis, and transcript indexing |
 | Database | PostgreSQL 16 / SQLite | Meeting records and transcript chunks |
-| Transcription | OpenAI Audio API (`whisper-1` by default) | Timestamped transcript |
+| Transcription | Faster-Whisper (local by default), optional OpenAI provider | Chunked, timestamped transcript |
 | Speaker diarization | Pyannote Audio 3.3 | Speaker-turn detection (requires Hugging Face access) |
-| Retrieval | OpenAI embeddings + cosine similarity | Cross-meeting evidence retrieval |
+| Retrieval | Gemini embeddings (configurable) + cosine similarity | Cross-meeting evidence retrieval |
 | Containers | Docker Compose | Local development services |
 
 ### Repository layout
@@ -56,7 +75,7 @@ MeetingIQ/
 For the recommended Docker setup:
 
 - Docker Desktop with Docker Compose v2.
-- An OpenAI API key with API billing/credits enabled.
+- A Gemini API key for the default Gemini analysis and embedding provider. OpenAI credentials are optional when using the OpenAI fallback.
 - Optional: a Hugging Face read token with access to the gated Pyannote model.
 
 For running services without Docker, install Python 3.12+, Node.js 22+, npm, and FFmpeg.
@@ -142,7 +161,7 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-Set `OPENAI_API_KEY` in `backend/.env`. For local SQLite development, keep the example `DATABASE_URL`. To run the background worker locally, start Redis separately and run:
+Set `GEMINI_API_KEY` in `backend/.env` for the default Gemini provider. Set `OPENAI_API_KEY` only when using the optional OpenAI fallback. For local SQLite development, keep the example `DATABASE_URL`. To run the background worker locally, start Redis separately and run:
 
 ```bash
 rq worker meetingiq --url redis://localhost:6379/0
@@ -233,13 +252,13 @@ The MeetingIQ 2.0 implementation is merged into the default `main` branch. The r
 Implemented in the current `main` branch:
 - FastAPI meeting upload, list, detail, transcript, analysis, and search APIs.
 - SQLAlchemy persistence and Alembic migrations.
-- Redis/RQ background processing with OpenAI transcription and structured analysis.
+- Redis/RQ background processing with local Faster-Whisper transcription and Gemini-powered structured analysis.
 - Optional Pyannote speaker diarization integration.
-- Next.js dashboard, meeting detail interface, and cross-meeting RAG search with timestamp citations.
+- Next.js dashboard, meeting detail interface, 5 GiB streaming uploads, and cross-meeting RAG search with timestamp citations.
 - Backend tests and GitHub Actions checks.
 
 Still requiring real-environment validation:
-- Upload and process representative audio recordings.
+- Complete a full 5 GiB end-to-end upload test in the target deployment environment and process representative audio recordings.
 - Confirm Pyannote speaker quality with an authorized Hugging Face token.
 - Validate cross-meeting answers and citation navigation against multiple real meetings.
 - Add production-grade vector indexing, authentication, authorization, and deployment configuration.
