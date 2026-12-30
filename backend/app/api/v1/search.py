@@ -16,7 +16,7 @@ class AskRequest(BaseModel):
 @router.post("/ask")
 def ask_meetings(payload: AskRequest, db: Session = Depends(get_db)):
     try:
-        return answer_question(db, payload.question.strip())
+        return answer_question(db, payload.question.strip(), limit=payload.limit)
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from exc
     except Exception as exc:
