@@ -1,208 +1,248 @@
-# MeetingIQ - AI Meeting Intelligence
+# MeetingIQ 2.0 — AI Meeting Intelligence
 
-MeetingIQ is a robust Streamlit application designed to automatically transcribe, diarize, and extract actionable insights from meeting recordings. It uses OpenAI's Whisper for transcription, Pyannote for speaker diarization, and LLMs (GPT-4o/GPT-4o-mini) to summarize key takeaways, decisions, and action items.
+MeetingIQ turns meeting recordings into searchable, speaker-aware meeting knowledge. The 2.0 application uses a Next.js web interface, a FastAPI backend, and a Redis-backed worker for audio processing.
 
-## 🚀 Key Features
+The original Streamlit implementation and its supporting services remain in the repository as the legacy application. The active 2.0 development work is in `frontend/` and `backend/`.
 
-- **High-Quality Transcription**: Leverages OpenAI's Whisper model (configurable sizes: tiny, base, small, medium) to convert meeting audio into accurate text.
-- **Speaker Diarization**: Integrates Pyannote.audio to identify and distinguish multiple speakers in the conversation automatically.
-- **AI-Powered Insights**: Uses LLMs to generate:
-  - **Key Notes**: Short, digestible takeaways.
-  - **Decisions**: Formal decisions agreed upon during the meeting.
-  - **Action Items**: Tasks with assigned owners and deadlines.
-  - **Open Questions**: Unresolved questions raised during the discussion.
-- **Performance Profiles**: Choose between "Ultra Fast (~10s)", "Balanced (~45s)", and "High Accuracy (2-5m)" depending on the requirement.
-- **Beautiful Dashboard**: A premium, dark-themed Streamlit UI for seamless review of meeting transcripts and AI analytics.
-- **Search Capabilities**: Ask questions across your entire knowledge base of past meetings.
+## Features
 
-## 🛠️ Technologies Used
+- Upload meeting audio and track background processing status.
+- Transcribe recordings with OpenAI Whisper.
+- Optionally identify speakers with Pyannote Audio and align speaker turns to transcript timestamps.
+- Generate structured meeting summaries, notes, decisions, action items, and open questions.
+- Browse meeting details and speaker-labelled transcript segments.
+- Ask natural-language questions across indexed meetings with evidence snippets and timestamp links.
+- Persist meeting records in PostgreSQL (Docker) or SQLite (local backend development).
 
-- **Frontend/UI**: Streamlit, Custom CSS, Plotly
-- **Transcription**: OpenAI Whisper
-- **Diarization**: Pyannote.audio
-- **LLM/AI Engine**: OpenAI GPT-4o / GPT-4o-mini
-- **Data Persistence**: SQLite (local database)
-- **Audio Processing**: FFmpeg
+## Architecture
 
-## 📦 Directory Structure
+| Component | Technology | Responsibility |
+| --- | --- | --- |
+| Web application | Next.js 15, React 19, TypeScript | Dashboard, uploads, meeting details, cross-meeting search |
+| API | FastAPI, Pydantic | Upload, meeting, transcript, analysis, and search endpoints |
+| Background jobs | Redis, RQ | Transcription, diarization, analysis, and transcript indexing |
+| Database | PostgreSQL 16 / SQLite | Meeting records and transcript chunks |
+| Transcription | OpenAI Audio API (`whisper-1` by default) | Timestamped transcript |
+| Speaker diarization | Pyannote Audio 3.3 | Speaker-turn detection (requires Hugging Face access) |
+| Retrieval | OpenAI embeddings + cosine similarity | Cross-meeting evidence retrieval |
+| Containers | Docker Compose | Local development services |
+
+### Repository layout
 
 ```text
 MeetingIQ/
-├── app/                  # Main Streamlit application (UI & Routing)
-├── config/               # Configuration files
-├── data/                 # Local data storage (uploads, sqlite db)
-├── models/               # Local ML models or model configs
-├── services/             # Core business logic (audio, LLM, transcription)
-├── tests/                # Unit and end-to-end test suite
-├── utils/                # Helper functions and utilities
-├── requirements.txt      # Python dependencies
-└── README.md             # Project documentation
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/          # FastAPI routes
+│   │   ├── core/            # Settings and queue configuration
+│   │   ├── models/          # SQLAlchemy models
+│   │   ├── services/        # Diarization and RAG services
+│   │   └── workers/         # RQ background tasks
+│   ├── migrations/          # Alembic migrations
+│   ├── tests/               # Backend tests
+│   ├── .env.example         # Backend-local environment template
+│   ├── Dockerfile           # Lightweight API image
+│   └── Worker.Dockerfile    # AI worker image
+├── frontend/
+│   ├── app/                 # Next.js App Router pages
+│   └── .env.example         # Frontend environment template
+├── services/                # Legacy application services
+├── tests/                   # Legacy tests
+├── docs/                    # Architecture and project notes
+├── docker-compose.yml
+└── README.md
 ```
 
-## ⚙️ Setup Instructions
+## Requirements
 
-### 1. Prerequisites
-- **Python 3.9+** installed on your machine.
-- **FFmpeg** installed and accessible in your system's PATH.
-- An **OpenAI API Key** (for transcript insights).
-- A **HuggingFace Access Token** (for Pyannote Diarization). 
+For the recommended Docker setup:
 
-### 2. Installation
+- Docker Desktop with Docker Compose v2.
+- An OpenAI API key with API billing/credits enabled.
+- Optional: a Hugging Face read token with access to the gated Pyannote model.
 
-Clone the repository and navigate into the directory:
+For running services without Docker, install Python 3.12+, Node.js 22+, npm, and FFmpeg.
+
+## Quick start — Docker (recommended)
+
+Run these commands from the repository root.
+
+### 1. Configure environment
+
+Create a root-level `.env` file from the committed template:
+
+**Windows PowerShell**
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+**macOS / Linux**
 ```bash
-git clone <repository_url>
-cd MeetingIQ
+cp .env.example .env
 ```
 
-Create and activate a virtual environment:
-```bash
-# On Windows
-python -m venv venv
-venv\Scripts\activate
+Set your credentials in the root `.env` file:
 
-# On macOS/Linux
-python3 -m venv venv
-source venv/bin/activate
-```
-
-Install the required dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Environment Variables
-
-Create a `.env` file in the root directory (you can use `.env.example` as a template) and configure your API keys:
 ```env
-OPENAI_API_KEY=your_openai_api_key_here
-HUGGINGFACE_TOKEN=your_huggingface_token_here
+OPENAI_API_KEY=your_new_openai_api_key
+HUGGINGFACE_TOKEN=your_huggingface_read_token
 ```
 
-### 4. Running the Application
+The Hugging Face token is optional. Without it, the worker skips real speaker diarization and the transcript uses unknown speaker labels. Never commit `.env`, paste API keys into issues, or add secrets to source code.
 
-Launch the Streamlit app:
+Docker Compose reads the root `.env` file for variable substitution and passes the required values to the API and worker containers. A `backend/.env` file is used only when running the backend directly outside Docker.
+
+### 2. Build and start the stack
+
 ```bash
-streamlit run app/main.py
+docker compose up --build -d
 ```
-The application will open in your default web browser at `http://localhost:8501`.
 
-## 🧠 Approach & Architecture
-
-1. **Audio Ingestion**: Audio files (mp3, wav, mp4, etc.) uploaded via the Streamlit interface are saved to a local `data/uploads` directory.
-2. **Preprocessing**: The `AudioProcessor` service converts the audio to a standardized `.wav` format using FFmpeg.
-3. **Parallel Processing**: 
-   - **Transcription**: `TranscriptionService` runs the audio through Whisper to extract textual segments with timestamps.
-   - **Diarization**: `DiarizationService` runs Pyannote to extract speaker segments and map voices over the same timeline.
-4. **Merging**: The `TranscriptMerger` dynamically maps the Whisper word timestamps with the Pyannote speaker timestamps to create a unified, speaker-aware transcript.
-5. **LLM Extraction**: `LLMService` feeds the merged transcript into an LLM using targeted prompts to synthesize unstructured conversation text into Action Items, Decisions, Notes, and Analytics.
-6. **Persistence**: `DatabaseService` stores the structured output in a local SQLite database, allowing the user to view historical meetings and search across them via `SearchService`.
-
-## ⚠️ Assumptions & Constraints
-
-- **Audio Format**: It's assumed the provided files are standard audio/video formats that can be properly decoded by FFmpeg.
-- **Language**: While Whisper supports multiple languages, the prompt extraction is primarily optimized for English meetings unless configured otherwise in the advanced settings.
-- **Compute Resources**: Running Pyannote Diarization and Whisper locally can be CPU/memory intensive. The "Ultra Fast" mode disables Pyannote to prioritize speed over accurate speaker labeling.
-- **API Availability**: Requires an active internet connection to communicate with OpenAI APIs. The HuggingFace token requires the user to have accepted Pyannote's terms of service on the HuggingFace model hub.
-
-
----
-
-## MeetingIQ 2.0 — Full-stack migration (in progress)
-
-The `feature/meetingiq-2.0-upgrade` branch contains the initial full-stack migration foundation. The original Streamlit application remains available while the new interface and API are developed.
-
-### 2.0 stack
-
-- **Web:** Next.js App Router and TypeScript (`frontend/`)
-- **API:** FastAPI with versioned routes (`backend/`)
-- **AI:** Existing Whisper, Pyannote and OpenAI services, being hardened behind API workflows
-- **Data and jobs:** PostgreSQL and Redis development services are defined in Docker Compose; application persistence and worker integration are upcoming milestones.
-
-### Run the new API locally
+Check container status and follow application logs:
 
 ```bash
+docker compose ps
+docker compose logs -f api worker web
+```
+
+### 3. Open the application
+
+- Web dashboard: http://localhost:3000
+- API health: http://localhost:8000/api/v1/health
+- Interactive API docs: http://localhost:8000/docs
+
+Stop the services:
+
+```bash
+docker compose down
+```
+
+To also delete the PostgreSQL and uploaded-recording volumes, use `docker compose down -v`. **This permanently deletes local development data.**
+
+## Run services without Docker
+
+### Backend API
+
+**Windows PowerShell**
+```powershell
 cd backend
-python -m venv .venv
-# Activate the virtual environment, then:
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
 pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-API health check: `http://localhost:8000/api/v1/health`
+**macOS / Linux**
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+cp .env.example .env
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
+```
 
-### Run the Next.js frontend locally
+Set `OPENAI_API_KEY` in `backend/.env`. For local SQLite development, keep the example `DATABASE_URL`. To run the background worker locally, start Redis separately and run:
+
+```bash
+rq worker meetingiq --url redis://localhost:6379/0
+```
+
+The worker also needs the same OpenAI key. For Pyannote, install the optional AI dependencies with `pip install -r requirements-ai.txt` and configure `HUGGINGFACE_TOKEN`.
+
+### Frontend
+
+In a second terminal:
 
 ```bash
 cd frontend
 npm install
+```
+
+Create the local frontend environment file from `frontend/.env.example` (PowerShell: `Copy-Item .env.example .env.local`; macOS/Linux: `cp .env.example .env.local`), then run:
+
+```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open http://localhost:3000. The API base URL defaults to `http://localhost:8000/api/v1`.
 
-### Run the development stack
+## API endpoints
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/health` | API health check |
+| POST | `/api/v1/meetings/upload` | Upload a recording and enqueue processing |
+| GET | `/api/v1/meetings` | List meetings |
+| GET | `/api/v1/meetings/{meeting_id}` | Read meeting status and metadata |
+| GET | `/api/v1/meetings/{meeting_id}/transcript` | Read transcript segments |
+| GET | `/api/v1/meetings/{meeting_id}/analysis` | Read structured meeting insights |
+| POST | `/api/v1/search/ask` | Ask a question across indexed meetings |
+
+## AI configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | unset | Required for transcription, analysis, embeddings, and RAG answers |
+| `HUGGINGFACE_TOKEN` | unset | Optional read token for the gated Pyannote model |
+| `TRANSCRIPTION_MODEL` | `whisper-1` | OpenAI audio transcription model |
+| `ANALYSIS_MODEL` | `gpt-4o-mini` | Model used for structured meeting analysis and answers |
+| `EMBEDDING_MODEL` | `text-embedding-3-small` | Embedding model for transcript chunks and search questions |
+| `MAX_UPLOAD_BYTES` | `26214400` | Maximum upload size (25 MiB) |
+| `DATABASE_URL` | SQLite locally | SQLAlchemy database connection |
+| `REDIS_URL` | `redis://localhost:6379/0` | Redis connection for RQ |
+
+Accept the access conditions for `pyannote/speaker-diarization-3.1` on Hugging Face before using the gated model. If Pyannote is not configured or fails, the meeting can still process with unknown speaker labels and an explicit diarization status; the application must not invent speaker identities.
+
+## Cross-meeting RAG
+
+After a meeting is successfully processed, the worker chunks its transcript, retains speaker and timestamp metadata, generates embeddings, and stores them in `transcript_chunks`. The search endpoint embeds the question, retrieves relevant transcript passages, and asks the configured chat model to answer using the retrieved evidence. Responses include meeting and timestamp citation metadata, which the dashboard links back to the transcript.
+
+Meetings completed before the transcript index was introduced need to be reprocessed to become searchable.
+
+**Current retrieval limitation:** embeddings are stored as JSON and cosine similarity is calculated in application memory. This is a functional small-library baseline, not a high-scale vector search deployment. pgvector, lexical/hybrid retrieval, pagination, authentication, and workspace-level access control remain future hardening work.
+
+## Development and tests
+
+Run backend tests and migrations:
 
 ```bash
-docker compose up --build
+pip install -r backend/requirements-dev.txt
+PYTHONPATH=backend pytest backend/tests -q
+cd backend
+PYTHONPATH=. alembic upgrade head
 ```
 
-This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL stores meeting records, Redis/RQ schedules background jobs, and the worker uses OpenAI audio transcription plus GPT-based structured analysis. Configure `OPENAI_API_KEY` in the shell or backend environment before starting Compose.
+Run frontend checks:
 
-### Current migration status
+```bash
+cd frontend
+npm install
+npm run lint
+npm run typecheck
+npm run build
+```
 
-- [x] Create isolated 2.0 branch from `main`.
-- [x] Add architecture plan and initial FastAPI health endpoint.
-- [x] Add Next.js landing page and dashboard shell.
-- [x] Add local container definitions and initial CI workflow.
-- [x] Prevent disabled/failed diarization from fabricating a single speaker.
-- [x] Use source-specific audio conversion cache names.
-- [x] Avoid double-counting overlapping transcript intervals in analytics.
-- [x] Implement meeting persistence models and initial Alembic migration.
-- [x] Implement recording upload, meeting listing/detail, transcript and analysis API contracts.\n- [x] Add Redis/RQ worker execution with OpenAI transcription and structured analysis.
-- [x] Connect the Next.js dashboard to meeting upload/list APIs and job status.
-- [x] Implement semantic cross-meeting retrieval with timestamp citations.
-- [ ] Add end-to-end tests and deployment configuration.
+GitHub Actions runs backend tests, Alembic migration checks, frontend lint, TypeScript checks, and a production build on pushes and pull requests.
 
-The dashboard connects to meeting upload/list APIs and provides meeting detail views for summary, decisions, action items, open questions and speaker-labelled transcripts. Cross-meeting RAG is available through the dashboard search page, with evidence passages linked back to transcript timestamps. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
+## Project status
 
+The 2.0 implementation is being developed on `feature/meetingiq-2.0-upgrade`. The pull request targets `main` and remains separate from the default branch until reviewed and merged.
 
-### Backend API endpoints available on the 2.0 branch
+Implemented in the current branch:
+- FastAPI meeting upload, list, detail, transcript, analysis, and search APIs.
+- SQLAlchemy persistence and Alembic migrations.
+- Redis/RQ background processing with OpenAI transcription and structured analysis.
+- Optional Pyannote speaker diarization integration.
+- Next.js dashboard, meeting detail interface, and cross-meeting RAG search with timestamp citations.
+- Backend tests and GitHub Actions checks.
 
-- `POST /api/v1/meetings/upload` — save a recording and enqueue processing.
-- `GET /api/v1/meetings` — list recent meetings.
-- `GET /api/v1/meetings/{meeting_id}` — read processing status.
-- `GET /api/v1/meetings/{meeting_id}/transcript` — read transcript segments.
-- `GET /api/v1/meetings/{meeting_id}/analysis` — read structured meeting insights.
-- `POST /api/v1/search/ask` — ask a question across indexed meetings and receive timestamped transcript citations.
+Still requiring real-environment validation:
+- Upload and process representative audio recordings.
+- Confirm Pyannote speaker quality with an authorized Hugging Face token.
+- Validate cross-meeting answers and citation navigation against multiple real meetings.
+- Add production-grade vector indexing, authentication, authorization, and deployment configuration.
 
-### AI processing notes
-
-The RQ worker transcribes with the configured OpenAI audio model (default `whisper-1`) and extracts a structured summary, notes, decisions, action items and open questions (default `gpt-4o-mini`). The default upload cap is 25 MB, matching the audio transcription API limit. Pyannote diarization is connected to the worker when `HUGGINGFACE_TOKEN` is configured; without it, speaker labels remain `Unknown` and `diarization_status` explains why. If Redis is unavailable, the recording is retained and its status is `uploaded` with an explicit queue error. If the worker lacks an OpenAI key or provider processing fails, the meeting is marked `failed` with an actionable status message.
-
-Run schema migrations from `backend/` with `alembic upgrade head` when deploying outside the development Compose startup. The API currently auto-creates tables only in development.
-
-
-### Speaker diarization setup
-
-The background worker has an optional Pyannote Audio environment. Set both provider credentials before running the full AI pipeline:
-
-- `OPENAI_API_KEY` — transcription and meeting analysis.
-- `HUGGINGFACE_TOKEN` — read token with access to the gated `pyannote/speaker-diarization-3.1` model. Accept the model's access conditions on Hugging Face first.
-
-The worker uses word timestamps when returned by the transcription provider and aligns each word to the Pyannote speaker turn with the greatest temporal overlap. Adjacent words from the same speaker are grouped into transcript turns. If the Hugging Face token is absent or diarization fails, the meeting can still complete with `Unknown` speaker labels and an explicit `diarization_status`; the system does not invent speaker identities.
-
-The worker is built from `backend/Worker.Dockerfile` and installs the optional dependencies in `backend/requirements-ai.txt`. The API container remains lightweight and does not install Pyannote or PyTorch.
-
-
-### Phase 4 — Cross-meeting RAG
-
-- Completed meetings are segmented into transcript passages with speaker and start/end timestamps.
-- The worker creates OpenAI `text-embedding-3-small` embeddings and persists them with meeting metadata in the `transcript_chunks` table.
-- `POST /api/v1/search/ask` embeds a question, ranks passages by cosine similarity, and asks the configured chat model to answer only from retrieved evidence.
-- Responses include source meeting, speaker, time range, snippet and a citation link. If retrieval finds no relevant evidence, the API returns an explicit no-evidence answer instead of fabricating one.
-- Open **Dashboard → Ask across meetings** to query the indexed library. Select **Open transcript passage** to jump to the cited timestamp.
-
-Set `OPENAI_API_KEY` on the worker for indexing and on the API for question answering. `EMBEDDING_MODEL` defaults to `text-embedding-3-small`. Existing meetings must be reprocessed to populate the new index; only meetings processed after this upgrade are automatically indexed.
-
-The current implementation stores embedding vectors as JSON and ranks the completed transcript passages in application memory. This keeps SQLite development and PostgreSQL deployments compatible, but it is a small-library baseline rather than a pgvector-scale production index. A later optimization should move similarity search into pgvector and add lexical fusion, pagination and tenant-level access control.
+See [the architecture and delivery plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for design decisions and remaining milestones.
