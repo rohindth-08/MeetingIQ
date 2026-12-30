@@ -24,6 +24,7 @@ def upgrade() -> None:
         sa.Column("content_type", sa.String(length=120), nullable=True),
         sa.Column("file_size", sa.Integer(), nullable=False),
         sa.Column("status", sa.String(length=24), nullable=False, server_default="uploaded"),
+        sa.Column("diarization_status", sa.String(length=24), nullable=False, server_default="pending"),
         sa.Column("duration_seconds", sa.Float(), nullable=True),
         sa.Column("error_message", sa.Text(), nullable=True),
         sa.Column("transcript_json", sa.JSON(), nullable=True),
