@@ -1,0 +1,11 @@
+MeetingIQ database migrations are managed with Alembic.
+
+Run from the backend directory:
+
+    alembic upgrade head
+
+Create a new revision after changing SQLAlchemy models:
+
+    alembic revision --autogenerate -m "describe schema change"
+
+Review generated migrations before applying them. Production startup does not create tables automatically; run migrations as a deployment step.
