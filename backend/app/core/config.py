@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 25 * 1024 * 1024
     job_timeout_seconds: int = 1800
     openai_api_key: str | None = None
+    huggingface_token: str | None = None
     transcription_model: str = "whisper-1"
     analysis_model: str = "gpt-4o-mini"
 
