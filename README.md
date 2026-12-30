@@ -164,7 +164,7 @@ This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL s
 - [ ] Implement grounded cross-meeting retrieval with timestamp citations.
 - [ ] Add end-to-end tests and deployment configuration.
 
-The new dashboard is currently a UI foundation, not a fully connected meeting workspace. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
+The dashboard now connects to the meeting list and upload APIs. Transcript and analysis detail views, speaker diarization, and cross-meeting RAG remain future milestones. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
 
 
 ### Backend API endpoints available on the 2.0 branch
