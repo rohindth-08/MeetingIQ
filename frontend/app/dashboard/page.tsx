@@ -42,6 +42,14 @@ export default function DashboardPage() {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!meetings.some((meeting) => meeting.status === "queued" || meeting.status === "processing")) {
+      return;
+    }
+    const interval = window.setInterval(() => void refresh(), 4000);
+    return () => window.clearInterval(interval);
+  }, [meetings, refresh]);
+
   async function uploadRecording(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
