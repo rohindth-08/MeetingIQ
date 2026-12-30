@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent } from "react";
+import Link from "next/link";
 
 type Meeting = {
   id: string;
@@ -41,7 +42,7 @@ export default function DashboardPage() {
     void refresh();
   }, [refresh]);
 
-  async function uploadRecording(event: React.ChangeEvent<HTMLInputElement>) {
+  async function uploadRecording(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     setUploading(true);
@@ -66,7 +67,7 @@ export default function DashboardPage() {
 
   return (
     <main className="shell" style={{ paddingTop: 36, paddingBottom: 64 }}>
-      <a href="/" className="muted">← MeetingIQ home</a>
+      <Link href="/" className="muted">← MeetingIQ home</Link>
       <header style={{ margin: "42px 0 28px" }}>
         <p style={{ color: "var(--accent)", fontSize: 12, letterSpacing: ".14em", fontWeight: 700 }}>WORKSPACE</p>
         <h1 style={{ fontSize: 42, letterSpacing: "-.04em", margin: "10px 0" }}>Meeting dashboard</h1>
