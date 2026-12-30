@@ -21,6 +21,7 @@ class Meeting(Base):
     content_type: Mapped[str | None] = mapped_column(String(120), nullable=True)
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="uploaded", index=True)
+    diarization_status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     transcript_json: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
