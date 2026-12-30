@@ -97,7 +97,7 @@ export default function MeetingDetailPage() {
 
   return (
     <main className="shell" style={{ paddingTop: 36, paddingBottom: 64 }}>
-      <Link href="/dashboard" className="muted">← All meetings</Link>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}><Link href="/dashboard" className="muted">← All meetings</Link><Link href="/dashboard/search" style={{ color: "var(--accent)", fontWeight: 700 }}>Search all meetings →</Link></div>
       <header style={{ margin: "36px 0 24px" }}>
         <p style={{ color: "var(--accent)", fontSize: 12, letterSpacing: ".14em", fontWeight: 700 }}>MEETING INTELLIGENCE</p>
         <h1 style={{ fontSize: 38, letterSpacing: "-.04em", overflowWrap: "anywhere", margin: "10px 0" }}>{meeting.filename}</h1>
@@ -162,7 +162,7 @@ export default function MeetingDetailPage() {
 
           <Section title="Speaker-labelled transcript">
             {segments.length ? segments.map((segment, index) => (
-              <article key={index} style={{ display: "grid", gridTemplateColumns: "54px 1fr", gap: 14, borderTop: "1px solid #253149", padding: "13px 0" }}>
+              <article id={`segment-${Math.round(segment.start * 10)}`} key={index} style={{ display: "grid", gridTemplateColumns: "54px 1fr", gap: 14, borderTop: "1px solid #253149", padding: "13px 0", scrollMarginTop: 90 }}>
                 <span className="muted" style={{ fontVariantNumeric: "tabular-nums", fontSize: 12, paddingTop: 2 }}>{stamp(segment.start)}</span>
                 <div>
                   <strong style={{ color: segment.speaker === "Unknown" ? "var(--muted)" : "var(--accent)", fontSize: 13 }}>{segment.speaker}</strong>
