@@ -75,7 +75,7 @@ export default function DashboardPage() {
 
       <section className="panel" style={{ padding: 24, marginBottom: 20 }}>
         <h2 style={{ marginTop: 0 }}>Add a recording</h2>
-        <p className="muted">WAV, MP3, M4A, MP4, MPEG, WebM or OGG · Maximum 250 MB</p>
+        <p className="muted">WAV, MP3, M4A, MP4, MPEG, WebM or OGG · Maximum 25 MB</p>
         <label style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "var(--accent)", color: "#07131a", padding: "12px 16px", borderRadius: 10, fontWeight: 700, cursor: uploading ? "wait" : "pointer" }}>
           {uploading ? "Uploading…" : "Choose recording"}
           <input
