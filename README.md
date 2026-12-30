@@ -76,7 +76,7 @@ pip install -r requirements.txt
 Create a `.env` file in the root directory (you can use `.env.example` as a template) and configure your API keys:
 ```env
 OPENAI_API_KEY=your_openai_api_key_here
-HF_TOKEN=your_huggingface_token_here
+HUGGINGFACE_TOKEN=your_huggingface_token_here
 ```
 
 ### 4. Running the Application
@@ -104,3 +104,64 @@ The application will open in your default web browser at `http://localhost:8501`
 - **Language**: While Whisper supports multiple languages, the prompt extraction is primarily optimized for English meetings unless configured otherwise in the advanced settings.
 - **Compute Resources**: Running Pyannote Diarization and Whisper locally can be CPU/memory intensive. The "Ultra Fast" mode disables Pyannote to prioritize speed over accurate speaker labeling.
 - **API Availability**: Requires an active internet connection to communicate with OpenAI APIs. The HuggingFace token requires the user to have accepted Pyannote's terms of service on the HuggingFace model hub.
+
+
+---
+
+## MeetingIQ 2.0 — Full-stack migration (in progress)
+
+The `feature/meetingiq-2.0-upgrade` branch contains the initial full-stack migration foundation. The original Streamlit application remains available while the new interface and API are developed.
+
+### 2.0 stack
+
+- **Web:** Next.js App Router and TypeScript (`frontend/`)
+- **API:** FastAPI with versioned routes (`backend/`)
+- **AI:** Existing Whisper, Pyannote and OpenAI services, being hardened behind API workflows
+- **Data and jobs:** PostgreSQL and Redis development services are defined in Docker Compose; application persistence and worker integration are upcoming milestones.
+
+### Run the new API locally
+
+```bash
+cd backend
+python -m venv .venv
+# Activate the virtual environment, then:
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
+```
+
+API health check: `http://localhost:8000/api/v1/health`
+
+### Run the Next.js frontend locally
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+### Run the development stack
+
+```bash
+docker compose up --build
+```
+
+This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL and Redis are infrastructure foundations; meeting persistence and background job execution are not connected yet.
+
+### Current migration status
+
+- [x] Create isolated 2.0 branch from `main`.
+- [x] Add architecture plan and initial FastAPI health endpoint.
+- [x] Add Next.js landing page and dashboard shell.
+- [x] Add local container definitions and initial CI workflow.
+- [x] Prevent disabled/failed diarization from fabricating a single speaker.
+- [x] Use source-specific audio conversion cache names.
+- [x] Avoid double-counting overlapping transcript intervals in analytics.
+- [ ] Implement database models and Alembic migrations.
+- [ ] Implement authenticated upload and background processing APIs.
+- [ ] Connect the frontend to real meeting data and job status.
+- [ ] Implement grounded cross-meeting retrieval with timestamp citations.
+- [ ] Add end-to-end tests and deployment configuration.
+
+The new dashboard is currently a UI foundation, not a fully connected meeting workspace. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
