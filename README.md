@@ -180,3 +180,15 @@ The dashboard now connects to the meeting list and upload APIs. Transcript and a
 The RQ worker transcribes with the configured OpenAI audio model (default `whisper-1`) and extracts a structured summary, notes, decisions, action items and open questions (default `gpt-4o-mini`). The default upload cap is 25 MB, matching the audio transcription API limit. Speaker labels are currently `Unknown` in this backend worker: Pyannote diarization has not yet been connected to the new worker. If Redis is unavailable, the recording is retained and its status is `uploaded` with an explicit queue error. If the worker lacks an OpenAI key or provider processing fails, the meeting is marked `failed` with an actionable status message.
 
 Run schema migrations from `backend/` with `alembic upgrade head` when deploying outside the development Compose startup. The API currently auto-creates tables only in development.
+
+
+### Speaker diarization setup
+
+The background worker has an optional Pyannote Audio environment. Set both provider credentials before running the full AI pipeline:
+
+- `OPENAI_API_KEY` — transcription and meeting analysis.
+- `HUGGINGFACE_TOKEN` — read token with access to the gated `pyannote/speaker-diarization-3.1` model. Accept the model's access conditions on Hugging Face first.
+
+The worker uses word timestamps when returned by the transcription provider and aligns each word to the Pyannote speaker turn with the greatest temporal overlap. Adjacent words from the same speaker are grouped into transcript turns. If the Hugging Face token is absent or diarization fails, the meeting can still complete with `Unknown` speaker labels and an explicit `diarization_status`; the system does not invent speaker identities.
+
+The worker is built from `backend/Worker.Dockerfile` and installs the optional dependencies in `backend/requirements-ai.txt`. The API container remains lightweight and does not install Pyannote or PyTorch.
