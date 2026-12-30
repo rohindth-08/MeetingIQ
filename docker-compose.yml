@@ -29,6 +29,7 @@ services:
   worker:
     build:
       context: ./backend
+      dockerfile: Worker.Dockerfile
     command: ["rq", "worker", "meetingiq", "--url", "redis://redis:6379/0"]
     environment:
       ENVIRONMENT: development
@@ -36,6 +37,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       UPLOAD_DIR: /app/data/uploads
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HUGGINGFACE_TOKEN: ${HUGGINGFACE_TOKEN:-}
       TRANSCRIPTION_MODEL: whisper-1
       ANALYSIS_MODEL: gpt-4o-mini
     volumes:
