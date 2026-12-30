@@ -161,10 +161,10 @@ This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL s
 - [x] Implement meeting persistence models and initial Alembic migration.
 - [x] Implement recording upload, meeting listing/detail, transcript and analysis API contracts.\n- [x] Add Redis/RQ worker execution with OpenAI transcription and structured analysis.
 - [x] Connect the Next.js dashboard to meeting upload/list APIs and job status.
-- [ ] Implement grounded cross-meeting retrieval with timestamp citations.
+- [x] Implement semantic cross-meeting retrieval with timestamp citations.
 - [ ] Add end-to-end tests and deployment configuration.
 
-The dashboard connects to meeting upload/list APIs and provides meeting detail views for summary, decisions, action items, open questions and speaker-labelled transcripts. Cross-meeting RAG remains a future milestone. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
+The dashboard connects to meeting upload/list APIs and provides meeting detail views for summary, decisions, action items, open questions and speaker-labelled transcripts. Cross-meeting RAG is available through the dashboard search page, with evidence passages linked back to transcript timestamps. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
 
 
 ### Backend API endpoints available on the 2.0 branch
@@ -192,3 +192,16 @@ The background worker has an optional Pyannote Audio environment. Set both provi
 The worker uses word timestamps when returned by the transcription provider and aligns each word to the Pyannote speaker turn with the greatest temporal overlap. Adjacent words from the same speaker are grouped into transcript turns. If the Hugging Face token is absent or diarization fails, the meeting can still complete with `Unknown` speaker labels and an explicit `diarization_status`; the system does not invent speaker identities.
 
 The worker is built from `backend/Worker.Dockerfile` and installs the optional dependencies in `backend/requirements-ai.txt`. The API container remains lightweight and does not install Pyannote or PyTorch.
+
+
+### Phase 4 — Cross-meeting RAG
+
+- Completed meetings are segmented into transcript passages with speaker and start/end timestamps.
+- The worker creates OpenAI `text-embedding-3-small` embeddings and persists them with meeting metadata in the `transcript_chunks` table.
+- `POST /api/v1/search/ask` embeds a question, ranks passages by cosine similarity, and asks the configured chat model to answer only from retrieved evidence.
+- Responses include source meeting, speaker, time range, snippet and a citation link. If retrieval finds no relevant evidence, the API returns an explicit no-evidence answer instead of fabricating one.
+- Open **Dashboard → Ask across meetings** to query the indexed library. Select **Open transcript passage** to jump to the cited timestamp.
+
+Set `OPENAI_API_KEY` on the worker for indexing and on the API for question answering. `EMBEDDING_MODEL` defaults to `text-embedding-3-small`. Existing meetings must be reprocessed to populate the new index; only meetings processed after this upgrade are automatically indexed.
+
+The current implementation stores embedding vectors as JSON and ranks the completed transcript passages in application memory. This keeps SQLite development and PostgreSQL deployments compatible, but it is a small-library baseline rather than a pgvector-scale production index. A later optimization should move similarity search into pgvector and add lexical fusion, pagination and tenant-level access control.
