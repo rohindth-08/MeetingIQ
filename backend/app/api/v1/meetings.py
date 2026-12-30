@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -8,7 +9,7 @@ from app.core.config import get_settings
 from app.core.queue import get_queue
 from app.db.session import get_db
 from app.models.meeting import Meeting
-from app.schemas.meeting import MeetingRead
+from app.schemas.meeting import AnalysisRead, MeetingRead, TranscriptRead
 from app.services.meeting_service import create_meeting, get_meeting, list_meetings
 from app.workers.tasks import process_meeting
 
@@ -52,14 +53,11 @@ def upload_meeting(
             file_size=total_size,
         )
         try:
-            queue = get_queue()
-            queue.enqueue(process_meeting, meeting.id, job_id=f"meeting-{meeting.id}")
+            get_queue().enqueue(process_meeting, meeting.id, job_id=f"meeting-{meeting.id}")
             meeting.status = "queued"
             db.commit()
             db.refresh(meeting)
         except Exception:
-            # The upload remains safely persisted. Expose the queue failure rather
-            # than falsely claiming a background job was accepted.
             meeting.status = "uploaded"
             meeting.error_message = "Queue unavailable; upload saved but not scheduled."
             db.commit()
@@ -83,9 +81,29 @@ def get_meetings(
     return list_meetings(db, limit=limit, offset=offset)
 
 
-@router.get("/{meeting_id}", response_model=MeetingRead)
-def get_meeting_by_id(meeting_id: str, db: Session = Depends(get_db)) -> Meeting:
+def _find_meeting(meeting_id: str, db: Session) -> Meeting:
     meeting = get_meeting(db, meeting_id)
     if meeting is None:
         raise HTTPException(404, "Meeting not found.")
     return meeting
+
+
+@router.get("/{meeting_id}", response_model=MeetingRead)
+def get_meeting_by_id(meeting_id: str, db: Session = Depends(get_db)) -> Meeting:
+    return _find_meeting(meeting_id, db)
+
+
+@router.get("/{meeting_id}/transcript", response_model=TranscriptRead)
+def get_transcript(meeting_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    meeting = _find_meeting(meeting_id, db)
+    if meeting.transcript_json is None:
+        raise HTTPException(409, "Transcript is not available yet.")
+    return {"meeting_id": meeting.id, "segments": meeting.transcript_json}
+
+
+@router.get("/{meeting_id}/analysis", response_model=AnalysisRead)
+def get_analysis(meeting_id: str, db: Session = Depends(get_db)) -> dict[str, Any]:
+    meeting = _find_meeting(meeting_id, db)
+    if meeting.analysis_json is None:
+        raise HTTPException(409, "Meeting analysis is not available yet.")
+    return {"meeting_id": meeting.id, "analysis": meeting.analysis_json}
