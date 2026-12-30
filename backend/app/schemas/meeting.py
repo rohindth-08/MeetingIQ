@@ -10,6 +10,7 @@ class MeetingRead(BaseModel):
     content_type: str | None
     file_size: int
     status: str
+    diarization_status: str
     duration_seconds: float | None
     error_message: str | None
     created_at: datetime
