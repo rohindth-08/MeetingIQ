@@ -147,7 +147,7 @@ Open `http://localhost:3000`.
 docker compose up --build
 ```
 
-This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL and Redis are infrastructure foundations; meeting persistence and background job execution are not connected yet.
+This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL stores meeting records, Redis/RQ schedules background jobs, and the worker uses OpenAI audio transcription plus GPT-based structured analysis. Configure `OPENAI_API_KEY` in the shell or backend environment before starting Compose.
 
 ### Current migration status
 
@@ -158,10 +158,25 @@ This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL a
 - [x] Prevent disabled/failed diarization from fabricating a single speaker.
 - [x] Use source-specific audio conversion cache names.
 - [x] Avoid double-counting overlapping transcript intervals in analytics.
-- [ ] Implement database models and Alembic migrations.
-- [ ] Implement authenticated upload and background processing APIs.
-- [ ] Connect the frontend to real meeting data and job status.
+- [x] Implement meeting persistence models and initial Alembic migration.
+- [x] Implement recording upload, meeting listing/detail, transcript and analysis API contracts.\n- [x] Add Redis/RQ worker execution with OpenAI transcription and structured analysis.
+- [x] Connect the Next.js dashboard to meeting upload/list APIs and job status.
 - [ ] Implement grounded cross-meeting retrieval with timestamp citations.
 - [ ] Add end-to-end tests and deployment configuration.
 
 The new dashboard is currently a UI foundation, not a fully connected meeting workspace. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
+
+
+### Backend API endpoints available on the 2.0 branch
+
+- `POST /api/v1/meetings/upload` — save a recording and enqueue processing.
+- `GET /api/v1/meetings` — list recent meetings.
+- `GET /api/v1/meetings/{meeting_id}` — read processing status.
+- `GET /api/v1/meetings/{meeting_id}/transcript` — read transcript segments.
+- `GET /api/v1/meetings/{meeting_id}/analysis` — read structured meeting insights.
+
+### AI processing notes
+
+The RQ worker transcribes with the configured OpenAI audio model (default `whisper-1`) and extracts a structured summary, notes, decisions, action items and open questions (default `gpt-4o-mini`). The default upload cap is 25 MB, matching the audio transcription API limit. Speaker labels are currently `Unknown` in this backend worker: Pyannote diarization has not yet been connected to the new worker. If Redis is unavailable, the recording is retained and its status is `uploaded` with an explicit queue error. If the worker lacks an OpenAI key or provider processing fails, the meeting is marked `failed` with an actionable status message.
+
+Run schema migrations from `backend/` with `alembic upgrade head` when deploying outside the development Compose startup. The API currently auto-creates tables only in development.
