@@ -167,7 +167,7 @@ Set `GEMINI_API_KEY` in `backend/.env` for the default Gemini provider. Set `OPE
 rq worker meetingiq --url redis://localhost:6379/0
 ```
 
-The worker also needs the same OpenAI key. For Pyannote, install the optional AI dependencies with `pip install -r requirements-ai.txt` and configure `HUGGINGFACE_TOKEN`.
+The API and worker need the provider credentials used by the selected pipeline. With the default configuration, provide `GEMINI_API_KEY`; `OPENAI_API_KEY` is needed only when selecting an OpenAI provider. `HUGGINGFACE_TOKEN` is optional and is used for Pyannote diarization. For Pyannote, install the optional AI dependencies with `pip install -r requirements-ai.txt` and configure `HUGGINGFACE_TOKEN`.
 
 ### Frontend
 
