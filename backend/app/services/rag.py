@@ -86,8 +86,8 @@ def retrieve(db: Session, question: str, limit: int = 6) -> list[tuple[Transcrip
     return ranked[:limit]
 
 
-def answer_question(db: Session, question: str) -> dict[str, Any]:
-    retrieved = retrieve(db, question)
+def answer_question(db: Session, question: str, limit: int = 6) -> dict[str, Any]:
+    retrieved = retrieve(db, question, limit=limit)
     if not retrieved or retrieved[0][2] < 0.18:
         return {"answer": "I couldn't find relevant evidence in the indexed meeting transcripts.", "citations": []}
     citations = []
