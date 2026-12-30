@@ -174,6 +174,7 @@ The dashboard connects to meeting upload/list APIs and provides meeting detail v
 - `GET /api/v1/meetings/{meeting_id}` — read processing status.
 - `GET /api/v1/meetings/{meeting_id}/transcript` — read transcript segments.
 - `GET /api/v1/meetings/{meeting_id}/analysis` — read structured meeting insights.
+- `POST /api/v1/search/ask` — ask a question across indexed meetings and receive timestamped transcript citations.
 
 ### AI processing notes
 
