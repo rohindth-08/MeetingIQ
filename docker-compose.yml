@@ -1,0 +1,88 @@
+services:
+  api:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      ENVIRONMENT: development
+      CORS_ORIGINS: '["http://localhost:3000"]'
+      DATABASE_URL: postgresql+psycopg://meetingiq:meetingiq_dev_only@postgres:5432/meetingiq
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/data/uploads
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      TRANSCRIPTION_MODEL: whisper-1
+      ANALYSIS_MODEL: gpt-4o-mini
+    volumes:
+      - meetingiq_uploads:/app/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Worker.Dockerfile
+    command: ["rq", "worker", "meetingiq", "--url", "redis://redis:6379/0"]
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+psycopg://meetingiq:meetingiq_dev_only@postgres:5432/meetingiq
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/data/uploads
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HUGGINGFACE_TOKEN: ${HUGGINGFACE_TOKEN:-}
+      TRANSCRIPTION_MODEL: whisper-1
+      ANALYSIS_MODEL: gpt-4o-mini
+    volumes:
+      - meetingiq_uploads:/app/data/uploads
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
+    depends_on:
+      api:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: meetingiq
+      POSTGRES_USER: meetingiq
+      POSTGRES_PASSWORD: meetingiq_dev_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - meetingiq_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meetingiq -d meetingiq"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  meetingiq_postgres:
+  meetingiq_uploads:

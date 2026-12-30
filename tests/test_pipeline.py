@@ -109,3 +109,25 @@ Sounds great. Let's aim for beta release by the end of next month.
     assert any("SPEAKER_01" in n["topic"] or "SPEAKER_02" in n["topic"] for n in notes)
     assert all("point" in n and "timestamp" in n for n in notes)
 
+
+
+def test_transcript_merger_marks_speaker_unknown_without_diarization():
+    merger = TranscriptMerger()
+    master = merger.merge(
+        [{"start": 0.0, "end": 2.0, "text": "A short utterance."}],
+        [],
+    )
+    assert master[0]["speaker"] == "Unknown"
+
+
+def test_analytics_does_not_double_count_overlapping_intervals():
+    transcript = [
+        {"speaker": "SPEAKER_01", "start": 0.0, "end": 10.0, "text": "A"},
+        {"speaker": "SPEAKER_01", "start": 5.0, "end": 15.0, "text": "B"},
+        {"speaker": "SPEAKER_02", "start": 12.0, "end": 20.0, "text": "C"},
+    ]
+    stats = AnalyticsService.calculate_speaker_stats(transcript)
+    assert stats["total_duration_sec"] == 20.0
+    speaker_one = next(item for item in stats["speaker_stats"] if item["speaker"] == "SPEAKER_01")
+    assert speaker_one["talk_time_sec"] == 15.0
+    assert speaker_one["turns"] == 2
