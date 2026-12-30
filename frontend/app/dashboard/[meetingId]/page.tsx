@@ -83,6 +83,12 @@ export default function MeetingDetailPage() {
   }, [refresh]);
 
   useEffect(() => {
+    if (!segments.length || !window.location.hash.startsWith("#segment-")) return;
+    const target = window.location.hash.slice(1);
+    window.setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+  }, [segments]);
+
+  useEffect(() => {
     if (!meeting || !["queued", "processing"].includes(meeting.status)) return;
     const timer = window.setInterval(() => void refresh(), 4000);
     return () => window.clearInterval(timer);
