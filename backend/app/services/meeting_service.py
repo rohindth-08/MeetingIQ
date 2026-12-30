@@ -9,10 +9,12 @@ def create_meeting(
     *,
     filename: str,
     stored_path: str,
+    meeting_id: str,
     content_type: str | None,
     file_size: int,
 ) -> Meeting:
     meeting = Meeting(
+        id=meeting_id,
         filename=filename,
         stored_path=stored_path,
         content_type=content_type,
