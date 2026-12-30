@@ -26,6 +26,8 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=24), nullable=False, server_default="uploaded"),
         sa.Column("duration_seconds", sa.Float(), nullable=True),
         sa.Column("error_message", sa.Text(), nullable=True),
+        sa.Column("transcript_json", sa.JSON(), nullable=True),
+        sa.Column("analysis_json", sa.JSON(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
     )
