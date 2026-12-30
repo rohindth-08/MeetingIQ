@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
     environment: str = "development"
     cors_origins: list[str] = ["http://localhost:3000"]
-    database_url: str = "sqlite:///./data/meetingiq.db"
+    database_url: str = "sqlite:///./meetingiq.db"
     redis_url: str = "redis://localhost:6379/0"
     upload_dir: Path = Path("data/uploads")
     max_upload_bytes: int = 250 * 1024 * 1024
