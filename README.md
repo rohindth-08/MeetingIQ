@@ -164,7 +164,7 @@ This starts the API, web frontend, PostgreSQL and Redis containers. PostgreSQL s
 - [ ] Implement grounded cross-meeting retrieval with timestamp citations.
 - [ ] Add end-to-end tests and deployment configuration.
 
-The dashboard now connects to the meeting list and upload APIs. Transcript and analysis detail views, speaker diarization, and cross-meeting RAG remain future milestones. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
+The dashboard connects to meeting upload/list APIs and provides meeting detail views for summary, decisions, action items, open questions and speaker-labelled transcripts. Cross-meeting RAG remains a future milestone. See [the 2.0 architecture plan](docs/MEETINGIQ_2_0_ARCHITECTURE.md) for the delivery sequence.
 
 
 ### Backend API endpoints available on the 2.0 branch
@@ -177,7 +177,7 @@ The dashboard now connects to the meeting list and upload APIs. Transcript and a
 
 ### AI processing notes
 
-The RQ worker transcribes with the configured OpenAI audio model (default `whisper-1`) and extracts a structured summary, notes, decisions, action items and open questions (default `gpt-4o-mini`). The default upload cap is 25 MB, matching the audio transcription API limit. Speaker labels are currently `Unknown` in this backend worker: Pyannote diarization has not yet been connected to the new worker. If Redis is unavailable, the recording is retained and its status is `uploaded` with an explicit queue error. If the worker lacks an OpenAI key or provider processing fails, the meeting is marked `failed` with an actionable status message.
+The RQ worker transcribes with the configured OpenAI audio model (default `whisper-1`) and extracts a structured summary, notes, decisions, action items and open questions (default `gpt-4o-mini`). The default upload cap is 25 MB, matching the audio transcription API limit. Pyannote diarization is connected to the worker when `HUGGINGFACE_TOKEN` is configured; without it, speaker labels remain `Unknown` and `diarization_status` explains why. If Redis is unavailable, the recording is retained and its status is `uploaded` with an explicit queue error. If the worker lacks an OpenAI key or provider processing fails, the meeting is marked `failed` with an actionable status message.
 
 Run schema migrations from `backend/` with `alembic upgrade head` when deploying outside the development Compose startup. The API currently auto-creates tables only in development.
 
