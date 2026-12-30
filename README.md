@@ -46,8 +46,6 @@ MeetingIQ/
 ├── frontend/
 │   ├── app/                 # Next.js App Router pages
 │   └── .env.example         # Frontend environment template
-├── services/                # Legacy application services
-├── tests/                   # Legacy tests
 ├── docs/                    # Architecture and project notes
 ├── docker-compose.yml
 └── README.md
